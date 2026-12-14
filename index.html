@@ -1075,6 +1075,22 @@ h3{font-size:20px}
   radial-gradient(760px 480px at 5% 105%,rgba(232,112,92,.07),transparent 60%),var(--bg);background-attachment:fixed}
 
 .reset-box{margin-top:6px;padding-top:18px;border-top:1px solid var(--line);gap:8px}
+
+/* ===== celular: topo sem sobreposição ===== */
+@media (hover:none){ .btn-glass kbd{display:none} }
+@media (max-width:600px){
+  .hero-sky{padding:22px 20px 22px}
+  .moon,.sun{width:52px;top:12px;right:14px}
+  .sun.low{width:84px;top:12px;bottom:auto;right:12px}
+  .hero-sky .eyebrow{max-width:calc(100% - 78px);line-height:1.5}
+  .hero-sky .lede{font-size:36px;margin-top:22px;max-width:none}
+  .hero-sky .sub{font-size:15px}
+  .hero-search{display:none}
+  .hero-sky .row .btn{height:40px;padding:0 16px;font-size:14px}
+  .hstat{padding:12px}
+  .hstat b{font-size:28px}
+}
+
 @media (max-width:520px){
   .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   .res{grid-template-columns:72px minmax(0,1fr);gap:12px}
@@ -1665,7 +1681,7 @@ views.visao = {
             el("button", {class:"btn btn-white", type:"button", text:"+ Tarefa", onclick:() => openForm("deadlines")}),
             el("button", {class:"btn btn-glass", type:"button", text:"+ Prova", onclick:() => openForm("exams")}),
             el("button", {class:"btn btn-glass", type:"button", text:"+ Livro", onclick:() => openForm("books")}),
-            el("button", {class:"btn btn-glass", type:"button", onclick:() => ckOpen()}, "Buscar ", el("kbd", {text:/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘K" : "Ctrl K"}))))),
+            el("button", {class:"btn btn-glass hero-search", type:"button", onclick:() => ckOpen()}, "Buscar ", el("kbd", {text:/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘K" : "Ctrl K"}))))),
       el("div", {class:"ov-grid"}, card("hoje", "Hoje"), card("provas", "Próximas provas")),
       (this.week = el("section", {class:"acc", style:"margin-bottom:16px"})),
       el("div", {class:"ov-grid"}, card("lendo", "Leitura"), card("fila", "Fila do Kindle")));
