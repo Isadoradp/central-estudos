@@ -1091,6 +1091,23 @@ h3{font-size:20px}
   .hstat b{font-size:28px}
 }
 
+
+/* botão de voltar nas janelas */
+.dlg-back{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:8px;width:100%;border:0;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--surface) 92%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);padding:14px 20px;font-size:15px;font-weight:600;color:var(--ink);text-align:left;min-height:52px}
+.dlg-back span:first-child{font-size:20px;line-height:1}
+.dlg-back:active{background:var(--raised)}
+@media (min-width:601px){
+  .dlg-back{position:absolute;top:12px;right:12px;left:auto;width:40px;height:40px;min-height:0;padding:0;justify-content:center;border:1px solid var(--line);border-radius:50%;background:var(--surface)}
+  .dlg-back span:first-child{font-size:0}
+  .dlg-back span:first-child::before{content:"×";font-size:22px}
+  .dlg-back-t{display:none}
+}
+@media (max-width:600px){
+  dialog{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0;border-radius:0;border:0}
+  .ck-close{display:flex}
+}
+.ck-close{display:none;align-items:center;gap:6px;border:0;background:none;color:var(--ink);font-weight:600;font-size:15px;padding:10px 4px;min-height:44px}
+
 @media (max-width:520px){
   .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   .res{grid-template-columns:72px minmax(0,1fr);gap:12px}
@@ -1129,6 +1146,7 @@ h3{font-size:20px}
 <div class="cmdk" id="cmdk" role="dialog" aria-modal="true" aria-label="Buscar ou criar">
   <div class="ck-bg" id="ckBg"></div>
   <div class="ck-box">
+    <button type="button" class="ck-close" id="ckClose" aria-label="Voltar">← Voltar</button>
     <div class="ck-in"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
       <input id="ckInput" placeholder="Buscar livros, provas, tarefas ou ações…" autocomplete="off" spellcheck="false" aria-label="Buscar"><kbd>esc</kbd></div>
     <div class="ck-list" id="ckList" role="listbox"></div>
@@ -1442,7 +1460,18 @@ function fillLists(){
   $("#dl-livros").replaceChildren(...ofKind("books").map(b => el("option", {value:b.titulo})));
 }
 const dlg = $("#dlg");
-function showDlg(content, cls){ dlg.className = cls || ""; dlg.replaceChildren(content); if (!dlg.open) dlg.showModal(); }
+/* voltar do celular: janelas abertas ganham um passo no histórico, e o voltar fecha a janela em vez de sair do site */
+const ovl = {on:false};
+const ovlOpen = () => (dlg.open && !dlg.classList.contains("closing")) || $("#cmdk").classList.contains("open");
+function ovlPush(){ if (!(history.state && history.state.ovl)){ history.pushState({ovl:1}, "", location.hash || "#visao"); } ovl.on = true; }
+function ovlRelease(){ setTimeout(() => { if (!ovlOpen() && history.state && history.state.ovl){ ovl.on = false; history.back(); } }, 260); }
+window.addEventListener("popstate", () => { if (history.state && history.state.ovl){ if (!ovlOpen()) history.back(); return; } if (dlg.open) closeDlg(); if ($("#cmdk").classList.contains("open")) $("#cmdk").classList.remove("open"); ovl.on = false; });
+function showDlg(content, cls){
+  dlg.className = cls || "";
+  const back = el("button", {type:"button", class:"dlg-back", "aria-label":"Voltar", onclick:closeDlg}, el("span", {"aria-hidden":"true", text:"←"}), el("span", {class:"dlg-back-t", text:"Voltar"}));
+  dlg.replaceChildren(back, content);
+  if (!dlg.open){ dlg.showModal(); ovlPush(); }
+}
 function closeDlg(){
   if (!dlg.open) return;
   dlg.classList.add("closing");
@@ -1825,7 +1854,7 @@ function taskRow(d){
 views.estudos = {
   mount(c){
     this.body = el("div");
-    this.tabs = makeSeg([["provas","Provas"],["tarefas","Tarefas"],["materias","Matérias"],["foco","Foco"]], es.tab, v => { es.tab = v; this.draw(); }, "tabs", "Seções de estudos");
+    this.tabs = makeSeg([["provas","Provas"],["tarefas","Tarefas"],["materias","Matérias"],["foco","Foco"]], es.tab, v => { es.tab = v; this.draw(); subNav("estudos", v); }, "tabs", "Seções de estudos");
     c.append(el("div", {class:"top head"}, el("div", {}, el("p", {class:"eyebrow", text:"Estudos"}), el("h1", {text:"Tudo para a faculdade"}), el("p", {class:"lead", text:"Provas com aviso, tarefas, matérias e um cronômetro de foco."})),
       el("button", {class:"btn btn-main", type:"button", text:"+ Prova", onclick:() => openForm("exams")})), this.tabs, this.body);
   },
@@ -2386,7 +2415,7 @@ const lv = {filtro:"todos", busca:"", tab:"estante", pt:false, results:null, rec
 views.livros = {
   mount(c){
     this.sig = null; this.busy = false;
-    this.seg = makeSeg([["estante","Estante"],["buscar","Buscar livros"],["roleta","Roleta de leituras"]], lv.tab, v => { lv.tab = v; this.showTab(); }, "seg", "Seções de livros");
+    this.seg = makeSeg([["estante","Estante"],["buscar","Buscar livros"],["roleta","Roleta de leituras"]], lv.tab, v => { lv.tab = v; this.showTab(); subNav("livros", v); }, "seg", "Seções de livros");
     this.pE = this.buildEstante(); this.pB = this.buildBuscar(); this.pR = this.buildRoleta();
     c.append(el("div", {class:"top head"}, el("div", {}, el("p", {class:"eyebrow", text:"Livros"}), el("h1", {text:"Minhas leituras"}), el("p", {class:"lead", text:"Arrume a estante, encontre livros com capa e deixe a roleta escolher a próxima leitura."})),
       el("button", {class:"btn btn-main", type:"button", text:"+ Adicionar livro", onclick:() => openForm("books")})), el("div", {style:"margin-bottom:22px"}, this.seg), this.pE, this.pB, this.pR);
@@ -2645,7 +2674,7 @@ const nt = {tab:"fich", busca:"", filtro:"todos"};
 views.notas = {
   mount(c){
     this.body = el("div");
-    this.seg = makeSeg([["fich","Fichamentos"],["pautas","Pautas"]], nt.tab, v => { nt.tab = v; nt.filtro = "todos"; this.draw(); }, "seg", "Seções de notas");
+    this.seg = makeSeg([["fich","Fichamentos"],["pautas","Pautas"]], nt.tab, v => { nt.tab = v; nt.filtro = "todos"; this.draw(); subNav("notas", v); }, "seg", "Seções de notas");
     this.q = el("input", {type:"search", class:"search", placeholder:"Buscar", "aria-label":"Buscar", value:nt.busca});
     this.q.addEventListener("input", () => { nt.busca = this.q.value; this.draw(); });
     this.add = el("button", {class:"btn btn-main", type:"button", onclick:() => openForm(nt.tab === "fich" ? "notes" : "pitches")});
@@ -2699,8 +2728,16 @@ function updateBadges(){
   set("agenda", (agendaMap()[iso(today())] || []).length, false);
   $("#syncTxt").textContent = sync.mode === "db" ? "Salvo na sua conta." : "Salvo neste aparelho.";
 }
+const SUB = {
+  estudos:{def:"provas", apply:(v, t) => { es.tab = t; if (v.tabs){ v.tabs.set(t); v.draw(); } }},
+  livros:{def:"estante", apply:(v, t) => { lv.tab = t; if (v.seg){ v.seg.set(t); v.showTab(); } }},
+  notas:{def:"fich", apply:(v, t) => { nt.tab = t; nt.filtro = "todos"; if (v.seg){ v.seg.set(t); v.draw(); } }}
+};
+function subNav(view, tab){ const h = "#" + view + (tab === SUB[view].def ? "" : "/" + tab); if (location.hash !== h) history.pushState(null, "", h); }
 function route(){
-  const h = location.hash.slice(1);
+  const parts = location.hash.slice(1).split("/"), h = parts[0], sub = parts[1];
+  if (views[h] && h === cur && view.firstChild && SUB[h]){ SUB[h].apply(views[h], sub || SUB[h].def); return; }
+  if (SUB[h] && sub) SUB[h].apply({}, sub);
   cur = views[h] ? h : "visao";
   const run = () => {
     nav.querySelectorAll("a").forEach(a => { a.classList.remove("pop"); if (a.dataset.k === cur) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
@@ -2718,7 +2755,7 @@ function refresh(){
   if (views[cur] && !dlg.open) views[cur].update();
   else if (views[cur] && dlg.open && cur !== "visao") { /* mantém a janela aberta, atualiza ao fechar */ }
 }
-dlg.addEventListener("close", () => { if (views[cur]) views[cur].update(); });
+dlg.addEventListener("close", () => { if (views[cur]) views[cur].update(); ovlRelease(); });
 window.addEventListener("hashchange", route);
 $("#recolher").addEventListener("click", () => { $("#shell").classList.toggle("min"); setTimeout(() => movePill(false), 520); });
 document.addEventListener("pointermove", e => { const c = e.target.closest && e.target.closest(".acc"); if (c){ const r = c.getBoundingClientRect(); c.style.setProperty("--mx", (e.clientX - r.left) + "px"); c.style.setProperty("--my", (e.clientY - r.top) + "px"); } }, {passive:true});
@@ -2755,8 +2792,8 @@ function ckDraw(){
   });
   const on = box.querySelector(".on"); if (on) on.scrollIntoView({block:"nearest"});
 }
-function ckOpen(){ $("#cmdk").classList.add("open"); const i = $("#ckInput"); i.value = ""; ck.idx = 0; ck.list = ckEntries(""); ckDraw(); i.focus(); }
-function ckClose(){ $("#cmdk").classList.remove("open"); }
+function ckOpen(){ $("#cmdk").classList.add("open"); ovlPush(); const i = $("#ckInput"); i.value = ""; ck.idx = 0; ck.list = ckEntries(""); ckDraw(); i.focus(); }
+function ckClose(){ $("#cmdk").classList.remove("open"); ovlRelease(); }
 function ckRun(i){ const e = ck.list[i]; if (!e) return; ckClose(); setTimeout(e[3], 30); }
 $("#ckInput").addEventListener("input", e => { ck.idx = 0; ck.list = ckEntries(e.target.value); ckDraw(); });
 $("#ckInput").addEventListener("keydown", e => {
@@ -2788,6 +2825,7 @@ setTimeout(() => {
 (function(){ const nav = document.querySelector(".nav"); if (!nav) return; const pill = document.querySelector(".nav-pill");
   const set = () => { const a = nav.querySelector('[aria-current="page"]'); if (a && pill) pill.style.setProperty("--pk", getComputedStyle(a).getPropertyValue("--k")); };
   new MutationObserver(set).observe(nav, {subtree:true, attributes:true, attributeFilter:["aria-current"]}); set(); })();
+document.getElementById("ckClose").addEventListener("click", () => ckClose());
 </script>
 </body>
 </html>
